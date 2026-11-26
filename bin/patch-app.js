@@ -14,7 +14,7 @@ const { blue, green, red, yellow, cyan } = picocolors;
 
 const PATCH_START = '/* FALIZ RTL CORE */';
 const PATCH_END = '/* END FALIZ RTL CORE */';
-const ANCHOR = 'void win.loadURL(url);';
+const ANCHOR_REGEX = /(?:await|void)\s+win\.loadURL\(url\);?/;
 const PATCH_BLOCK = /\/\* (?:ANTIGRAVITY RTL PATCH|FALIZ RTL CORE|FANTIGRAVITY RTL CORE) \*\/[\s\S]*?\/\* END (?:ANTIGRAVITY RTL PATCH|FALIZ RTL CORE|FANTIGRAVITY RTL CORE) \*\//;
 const REINSTALL_NOTICE = 'Valid backup file is required for a new patch. Please verify your Antigravity installation.';
 
@@ -24,7 +24,13 @@ function extractUtilsFromAsar(asarFile) {
 }
 
 function removeExistingPatch(sourceCode) {
-    return PATCH_BLOCK.test(sourceCode) ? sourceCode.replace(PATCH_BLOCK, ANCHOR) : null;
+    if (!PATCH_BLOCK.test(sourceCode)) return null;
+    const match = sourceCode.match(PATCH_BLOCK);
+    if (!match) return null;
+    const block = match[0];
+    const anchorMatch = block.match(ANCHOR_REGEX);
+    const restoredAnchor = anchorMatch ? anchorMatch[0] : 'await win.loadURL(url);';
+    return sourceCode.replace(PATCH_BLOCK, restoredAnchor);
 }
 
 function scanAppCandidates() {
@@ -185,12 +191,17 @@ export async function installFAntigravityPatch(asarPath, { exitOnError = true } 
         spinner.text = 'Injecting FAntigravity RTL core engine...';
         let finalUtilsCode = cleanUtilsCode;
 
-        const payloadCode = fs.readFileSync(path.join(__dirname, 'payload.js'), 'utf8');
-        if (!finalUtilsCode.includes(ANCHOR)) {
+        const anchorMatch = finalUtilsCode.match(ANCHOR_REGEX);
+        if (!anchorMatch) {
             throw new Error('Injection anchor point not found in current Antigravity version.');
         }
-        finalUtilsCode = finalUtilsCode.replace(ANCHOR, () => `${payloadCode.trimEnd()}\n${PATCH_END}`);
-        finalUtilsCode = finalUtilsCode.replace(/devTools:\s*!electron_1?\.app\.isPackaged/g, 'devTools: true');
+        const matchedAnchor = anchorMatch[0];
+
+        const rawPayload = fs.readFileSync(path.join(__dirname, 'payload.js'), 'utf8');
+        const payloadCode = rawPayload.replace('/* __LOAD_URL_ANCHOR__ */', matchedAnchor);
+
+        finalUtilsCode = finalUtilsCode.replace(matchedAnchor, () => `${payloadCode.trimEnd()}\n${PATCH_END}`);
+        finalUtilsCode = finalUtilsCode.replace(/devTools:\s*(?:!electron_1?\.app\.isPackaged|\(0,\s*debugConsole_1\.isDebugConsoleEnabled\)\(\))/g, 'devTools: true');
         fs.writeFileSync(utilsScriptPath, finalUtilsCode);
 
         // Copy font assets

@@ -32,11 +32,10 @@ win.webContents.on('console-message', (event, ...args) => {
         } catch (_) {}
     }
 });
-void win.loadURL(url);
 
 win.webContents.on('dom-ready', () => {
     const currentURL = win.webContents.getURL();
-    if (!currentURL || !/^https?:\/\/127\.0\.0\.1:\d+/i.test(currentURL)) {
+    if (!currentURL || !/^https?:\/\/(?:127\.0\.0\.1|localhost):\d+/i.test(currentURL)) {
         return;
     }
     try {
@@ -1281,3 +1280,5 @@ win.webContents.on('dom-ready', () => {
         console.error("FAliz RTL error:", e);
     }
 });
+/* __LOAD_URL_ANCHOR__ */
+
