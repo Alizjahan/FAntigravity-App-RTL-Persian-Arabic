@@ -32,7 +32,7 @@ Read and write naturally in Persian, Arabic, and Hebrew inside Google Antigravit
 
 <div align="center">
 
-### 📸 Tri-Lingual Settings Panel (Fa / Ar / En)
+### Tri-Lingual Settings Panel (Fa / Ar / En)
 
 | فارسی (Persian) | العربية (Arabic) | English |
 | :---: | :---: | :---: |
@@ -136,6 +136,6 @@ Options:
 
 ---
 
-## 📄 License
+## License
 
 This project is licensed under the [MIT License](LICENSE).
